@@ -145,10 +145,17 @@ describe("Reconciliation triggers", () => {
 });
 
 describe("requireFinanceAdminSession", () => {
+  beforeEach(() => vi.stubEnv("ADMIN_ALLOWED_USER_IDS", ORDER_ID));
+
+  it("rejects admin + finance_admin when the user is not in the owner allowlist", async () => {
+    vi.stubEnv("ADMIN_ALLOWED_USER_IDS", "22222222-2222-4222-8222-222222222222");
+    expect(await requireFinanceAdminSession(client({ role: "admin", finance_admin: true }))).toMatchObject({ authorized: false, status: 403 });
+  });
+
   const client = (appMetadata: Record<string, unknown> | null) => ({
     auth: {
       getUser: async () => ({
-        data: { user: appMetadata ? ({ id: "u1", email: "a@example.com", app_metadata: appMetadata } as never) : null },
+        data: { user: appMetadata ? ({ id: "11111111-1111-4111-8111-111111111111", email: "a@example.com", app_metadata: appMetadata } as never) : null },
         error: null,
       }),
     },

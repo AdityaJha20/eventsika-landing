@@ -120,12 +120,12 @@ export default function ForVendorsPage() {
                 <Link href="#apply" className={styles.primaryCta}>
                   Become a Partner
                 </Link>
-                <Link
-                  href="/login"
+                <a
+                  href="mailto:care@eventsika.in"
                   className={styles.secondaryLink}
                 >
-                  Already a partner? Sign In →
-                </Link>
+                  Already a partner? Contact us →
+                </a>
               </div>
             </div>
 

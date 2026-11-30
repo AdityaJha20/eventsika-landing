@@ -18,7 +18,7 @@ export function LogoutButton({ variant = "default", className }: LogoutButtonPro
     try {
       await fetch("/api/admin/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
+      router.push("/");
       router.refresh();
     }
   };

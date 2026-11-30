@@ -8,6 +8,7 @@ import {
 import { logger, maskEmail } from "@/lib/backend/logger/logger";
 import { getOrCreateRequestId } from "@/lib/backend/utils/request-id";
 import { isAllowedOrigin } from "@/lib/backend/http/origin";
+import { isAuthorizedAdmin } from "@/lib/backend/auth/admin-access";
 
 const MAX_PAYLOAD_BYTES = 8 * 1024; // 8 KB payload ceiling for auth
 const MAX_EMAIL_LENGTH = 254;       // RFC 5321 standard maximum
@@ -169,10 +170,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 8. Authoritative Role Verification on Protected Server app_metadata
-    const role = data.user.app_metadata?.role;
-    if (role !== "admin") {
-      // Non-admin user signed in: immediately terminate session and apply failed-attempt tracking
+    // 8. Authoritative Role + Owner Allowlist Verification (app_metadata.role, ADMIN_ALLOWED_USER_IDS)
+    if (!isAuthorizedAdmin(data.user)) {
+      // Unauthorized user signed in: immediately terminate session and apply failed-attempt tracking
       await supabase.auth.signOut();
       await recordAdminLoginFailure(request, cleanEmail);
       logger.warn("Admin login rejected: Non-admin user", {

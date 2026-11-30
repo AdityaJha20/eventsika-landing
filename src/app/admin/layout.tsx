@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { requireAdminSession } from "@/lib/backend/auth/require-admin";
 import { AdminShell } from "./AdminShell";
 
@@ -22,7 +22,8 @@ export default async function AdminLayout({
   const authResult = await requireAdminSession();
 
   if (!authResult.authorized) {
-    redirect("/login");
+    // 404, not a redirect: never reveal that /admin exists or where the login page is.
+    notFound();
   }
 
   return <AdminShell>{children}</AdminShell>;
