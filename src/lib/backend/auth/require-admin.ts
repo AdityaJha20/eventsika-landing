@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "../supabase/server";
 import { User, SupabaseClient } from "@supabase/supabase-js";
+import { isAuthorizedAdmin } from "./admin-access";
 
 export interface AdminUser {
   id: string;
@@ -22,10 +23,11 @@ export type AdminAuthResult =
  * Authoritative Server-Side Authorization Boundary.
  *
  * Verifies that the active request possesses a valid authenticated session
- * and that the user's role in app_metadata is strictly "admin".
+ * and that the user's role in app_metadata is strictly "admin" AND the user id is
+ * in the server-only ADMIN_ALLOWED_USER_IDS owner allowlist.
  *
  * Security Invariants:
- * - Strictly checks `user.app_metadata?.role === "admin"`.
+ * - Strictly checks `user.app_metadata?.role === "admin"` plus the allowlist (isAuthorizedAdmin).
  * - Never trusts `user_metadata`, request body, client headers, or cookies for role determination.
  * - Returns HTTP 401 for unauthenticated requests.
  * - Returns HTTP 403 for authenticated non-admin requests.
@@ -48,9 +50,8 @@ export async function requireAdminSession(
       };
     }
 
-    // Authoritative check on protected server-only metadata
-    const role = user.app_metadata?.role;
-    if (role !== "admin") {
+    // Authoritative check on protected server-only metadata + owner allowlist
+    if (!isAuthorizedAdmin(user)) {
       return {
         authorized: false,
         status: 403,

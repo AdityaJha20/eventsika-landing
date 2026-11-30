@@ -69,9 +69,28 @@ Docker is optional. It provides a Linux/Node 24 environment matching CI. Supabas
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Distributed rate limiting | runtime only | **Private** |
 | `NOTIFICATION_EMAIL`, `EMAIL_FROM` | Lead/vendor notifications | runtime | Private config |
 | `RESEND_API_KEY` / `SENDGRID_API_KEY` / `LEAD_WEBHOOK_URL` | Email delivery channel. Customer receipts and confirmations need Resend or SendGrid; the webhook URL only carries internal lead/vendor notifications. | runtime only | **Private** |
+| `ADMIN_ENTRY_SLUG` | Private admin login path (`/<slug>`). See [Admin access](#admin-access) | runtime only | **Private** |
+| `ADMIN_ALLOWED_USER_IDS` | Comma-separated Supabase Auth user UUIDs allowed into `/admin` | runtime only | **Private** |
 | Payment variables | See [Payments (Razorpay)](#payments-razorpay) | runtime only | Mixed (see below) |
 
 Private values are never build arguments and never `NEXT_PUBLIC_*`.
+
+### Admin access
+
+The admin login form is served only at `/<ADMIN_ENTRY_SLUG>`. All other top-level slugs return 404. Nothing links or redirects to it: `/login`, `/admin/login` and any `/admin/*` page requested without an authorized session return the same 404 as an unknown URL. Bookmark the entry URL yourself. The slug only hides the form. It is **not** authentication.
+
+A user gets into `/admin` and `/api/admin/*` only when **both** of these hold:
+1. Supabase `app_metadata.role` is `"admin"`, and
+2. The user's id is listed in `ADMIN_ALLOWED_USER_IDS`.
+
+The middleware, the admin layout, `requireAdminSession` / `requireFinanceAdminSession` and the login API all enforce this rule through `src/lib/backend/auth/admin-access.ts`. Finance routes still also need `app_metadata.finance_admin === true`.
+
+Both variables **fail closed**. If `ADMIN_ENTRY_SLUG` is blank or invalid, the login page is disabled and every slug returns 404. If `ADMIN_ALLOWED_USER_IDS` is blank or has any malformed UUID, nobody is admitted.
+
+- **Local / Docker:** put both variables in `.env.local` or `.env.docker`, which are git-ignored. Restart the dev server after changing them.
+- **Production (Hostinger Node.js app or similar):** add both in the hosting panel's environment variables, then restart. They are read at runtime, so no rebuild is needed.
+- Never commit the real slug or the real UUIDs. Choose a slug that does not match an existing route such as `packages`, `services` or `admin`.
+- **Finding your user UUID:** Supabase Dashboard → Authentication → Users → select your account → copy **User UID**.
 
 ### Payments (Razorpay)
 All new consultation payments use Razorpay. Every payment variable is read **at runtime** by the server from the git-ignored `.env.docker` file. None is a `NEXT_PUBLIC_*` variable or a build argument, so none is ever baked into an image. The rules below come from `src/lib/backend/config/env.ts`.

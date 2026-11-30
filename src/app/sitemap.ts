@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Canonical, indexable public pages only (/estimate and /login are noindex;
+ * Canonical, indexable public pages only (/estimate is noindex; the admin entry page is private;
  * /admin and /api are private).
  * shortcut: lastModified is hand-maintained; bump a page's date when its
  * visible content changes, or derive it from git at build time if this list grows.

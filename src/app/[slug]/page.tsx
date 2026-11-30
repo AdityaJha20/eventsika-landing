@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import LoginForm from "@/components/LoginForm";
+import { getAdminEntryPath } from "@/lib/backend/auth/admin-access";
 import styles from "./login.module.css";
 
+// Private admin entry: only "/<ADMIN_ENTRY_SLUG>" renders; every other top-level
+// slug 404s. This hides the login form; it is NOT authorization (see admin-access.ts).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Log In | Client & Partner Portal",
-  description:
-    "Log in to your Eventsika account to manage celebration plans, custom proposals, and vendor coordination.",
+  title: "Log In",
   robots: {
     index: false,
     follow: false,
-  },
-  alternates: {
-    canonical: "/login",
+    nocache: true,
+    googleBot: { index: false, follow: false },
   },
 };
 
-export default function LoginPage() {
+export default async function AdminEntryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (getAdminEntryPath() !== `/${slug}`) notFound();
+
   return (
     <div className={styles.pageWrapper}>
       {/* Background Decorative Glows */}

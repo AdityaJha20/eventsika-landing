@@ -42,6 +42,27 @@ describe("POST /api/admin/auth/login Security & Hardening Suite", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     _resetAdminRateLimitsForTesting();
+    vi.stubEnv("ADMIN_ALLOWED_USER_IDS", "11111111-1111-4111-8111-111111111111");
+  });
+
+  it("rejects a valid admin-role login whose user is not in the owner allowlist, ending the session", async () => {
+    const stranger: Partial<User> = {
+      id: "22222222-2222-4222-8222-222222222222",
+      email: "other-admin@example.com",
+      app_metadata: { role: "admin", finance_admin: true },
+    };
+    const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+    vi.spyOn(serverSupabase, "createSupabaseServerClient").mockResolvedValue({
+      auth: {
+        signInWithPassword: async () => ({ data: { user: stranger as User, session: {} }, error: null }),
+        signOut: mockSignOut,
+      },
+    } as unknown as SupabaseClient);
+
+    const response = await POST(createMockRequest({ email: "other-admin@example.com", password: "validPassword123" }));
+    expect(response.status).toBe(401);
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect((await response.json()).error).toBe("Invalid email or password.");
   });
 
   afterEach(() => {
@@ -245,7 +266,7 @@ describe("POST /api/admin/auth/login Security & Hardening Suite", () => {
 
   it("returns HTTP 200 when authenticated user has verified app_metadata.role === 'admin'", async () => {
     const adminUser: Partial<User> = {
-      id: "admin-uuid-99",
+      id: "11111111-1111-4111-8111-111111111111",
       email: "admin@eventsika.in",
       app_metadata: { role: "admin" },
     };
@@ -457,7 +478,7 @@ describe("POST /api/admin/auth/login Security & Hardening Suite", () => {
 
     // 5th attempt succeeds
     const adminUser: Partial<User> = {
-      id: "admin-reset-id",
+      id: "11111111-1111-4111-8111-111111111111",
       email: adminEmail,
       app_metadata: { role: "admin" },
     };
